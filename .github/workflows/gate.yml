@@ -29,9 +29,10 @@ jobs:
       contents: read
       pull-requests: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Secret scan (gitleaks)
         env:
@@ -45,14 +46,15 @@ jobs:
           tar -xzf gl.tgz gitleaks && rm gl.tgz
           ./gitleaks git --no-banner --redact -v --log-opts="${BASE}..${HEAD}" .
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: Sayer-Strategy-Group/.github
           ref: ${{ inputs.gate_ref }}
           path: .sayer-gate
           sparse-checkout: gate
+          persist-credentials: false
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 
