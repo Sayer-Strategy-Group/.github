@@ -1,0 +1,16 @@
+# Runs the gate on this repo's own PRs, from the PR's own version of the gate.
+name: gate
+
+on:
+  pull_request:
+
+concurrency:
+  group: gate-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  gate:
+    uses: ./.github/workflows/gate.yml
+    with:
+      gate_ref: ${{ github.event.pull_request.head.sha }}
+    secrets: inherit
