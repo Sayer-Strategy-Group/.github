@@ -1,9 +1,12 @@
 # Sayer PR gate (AIOS-952): secret scan plus a Claude check against REVIEW.md.
-# After this merges, require the status check "gate / gate" on main.
+# After this merges, main requires the status check "gate / gate".
 name: gate
 
 on:
   pull_request:
+    # edited: a PR whose base changes is checked again against the new base.
+    # A title or body edit re-runs it too, at about half a cent.
+    types: [opened, synchronize, reopened, edited]
 
 concurrency:
   group: gate-${{ github.event.pull_request.number }}
@@ -16,5 +19,7 @@ permissions:
 
 jobs:
   gate:
+    # @main on purpose: one change to the gate reaches every repo.
     uses: Sayer-Strategy-Group/.github/.github/workflows/gate.yml@main
-    secrets: inherit
+    secrets:
+      SAYER_GATE_ANTHROPIC_KEY: ${{ secrets.SAYER_GATE_ANTHROPIC_KEY }}
