@@ -1,4 +1,5 @@
-# Runs the gate on this repo's own PRs, from the PR's own version of the gate.
+# Runs the gate on this repo's own PRs, from main like every other repo,
+# so a PR can't rewrite the gate it is checked by.
 name: gate
 
 on:
@@ -15,7 +16,5 @@ permissions:
 
 jobs:
   gate:
-    uses: ./.github/workflows/gate.yml
-    with:
-      gate_ref: ${{ github.event.pull_request.head.sha }}
+    uses: Sayer-Strategy-Group/.github/.github/workflows/gate.yml@main
     secrets: inherit
