@@ -34,18 +34,6 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Secret scan (gitleaks)
-        env:
-          BASE: ${{ github.event.pull_request.base.sha }}
-          HEAD: ${{ github.event.pull_request.head.sha }}
-        run: |
-          set -euo pipefail
-          v=8.30.1
-          curl -sSL -o gl.tgz "https://github.com/gitleaks/gitleaks/releases/download/v${v}/gitleaks_${v}_linux_x64.tar.gz"
-          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  gl.tgz" | sha256sum -c -
-          tar -xzf gl.tgz gitleaks && rm gl.tgz
-          ./gitleaks git --no-banner --redact -v --log-opts="${BASE}..${HEAD}" .
-
       - uses: actions/checkout@v7
         with:
           repository: Sayer-Strategy-Group/.github
@@ -58,6 +46,19 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Secret scan (gitleaks)
+        id: leaks
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          v=8.30.1
+          curl -sSL -o "$RUNNER_TEMP/gl.tgz" "https://github.com/gitleaks/gitleaks/releases/download/v${v}/gitleaks_${v}_linux_x64.tar.gz"
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  $RUNNER_TEMP/gl.tgz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/gl.tgz" -C "$RUNNER_TEMP" gitleaks
+          "$RUNNER_TEMP/gitleaks" git --no-banner --redact -v --log-opts="${BASE}..${HEAD}" .
+
       - name: AI check against REVIEW.md
         env:
           SAYER_GATE_ANTHROPIC_KEY: ${{ secrets.SAYER_GATE_ANTHROPIC_KEY }}
@@ -68,5 +69,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          pip install --quiet anthropic==0.97.0
+          pip install --quiet anthropic==0.97.0 || echo "::warning::pip install failed"
           python .sayer-gate/gate/gate.py
+
+      - name: Explain a secret-scan block on the PR
+        if: failure() && steps.leaks.outcome == 'failure'
+        env:
+          SAYER_GATE_ANTHROPIC_KEY: ${{ secrets.SAYER_GATE_ANTHROPIC_KEY }}
+          GATE_MODEL: ${{ inputs.model }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          PR: ${{ github.event.pull_request.number }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: python .sayer-gate/gate/gate.py leak
