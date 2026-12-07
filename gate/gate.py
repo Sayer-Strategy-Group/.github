@@ -108,7 +108,7 @@ def main():
     if len(diff) > MAX_DIFF_CHARS:
         fail_open(f"diff is {len(diff):,} characters, over the {MAX_DIFF_CHARS:,} limit")
 
-    client = anthropic.Anthropic(api_key=key, timeout=180, max_retries=2)  # well under the job's 10 minutes
+    client = anthropic.Anthropic(api_key=key, timeout=120, max_retries=1)  # worst case 4 min, under the job's 10
     try:
         r = client.messages.create(
             model=os.environ.get("GATE_MODEL") or "claude-haiku-5-5",
