@@ -1,0 +1,15 @@
+# Sayer PR gate (AIOS-952): secret scan plus a Claude check against REVIEW.md.
+# After this merges, require the status check "gate / gate" on main.
+name: gate
+
+on:
+  pull_request:
+
+concurrency:
+  group: gate-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  gate:
+    uses: Sayer-Strategy-Group/.github/.github/workflows/gate.yml@main
+    secrets: inherit
