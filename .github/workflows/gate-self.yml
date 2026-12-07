@@ -4,6 +4,7 @@ name: gate
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, edited]
 
 concurrency:
   group: gate-${{ github.event.pull_request.number }}
@@ -17,4 +18,5 @@ permissions:
 jobs:
   gate:
     uses: Sayer-Strategy-Group/.github/.github/workflows/gate.yml@main
-    secrets: inherit
+    secrets:
+      SAYER_GATE_ANTHROPIC_KEY: ${{ secrets.SAYER_GATE_ANTHROPIC_KEY }}
