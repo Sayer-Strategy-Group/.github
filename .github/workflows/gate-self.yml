@@ -1,0 +1,20 @@
+# Runs the gate on this repo's own PRs, from main like every other repo,
+# so a PR can't rewrite the gate it is checked by.
+name: gate
+
+on:
+  pull_request:
+
+concurrency:
+  group: gate-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+# The org default token is read-only; the gate comments on the PR.
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  gate:
+    uses: Sayer-Strategy-Group/.github/.github/workflows/gate.yml@main
+    secrets: inherit

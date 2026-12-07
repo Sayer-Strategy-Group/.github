@@ -1,0 +1,6 @@
+{
+  "name": "Sayer PR gate",
+  "description": "Secret scan and a Claude check against REVIEW.md on every PR push. Required on every Sayer repo (AIOS-952).",
+  "iconName": "octicon shield-check",
+  "categories": ["Security"]
+}
