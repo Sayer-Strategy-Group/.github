@@ -89,11 +89,16 @@ def fail_open(reason):
     sys.exit(0)
 
 
-def fail_closed(reason):
-    """The AI check could not run, so the gate fails (AIOS-1146, Billy's ruling 12/11)."""
-    body = (f"**Gate could not run its AI check: {reason}.** The PR waits until the check runs. "
-            "Re-run the `gate / gate` job. If the Anthropic API is down or the key is missing, "
-            "an org admin can merge this PR with a bypass; a real finding is never bypassed.")
+def fail_closed(reason, outage=True):
+    """The AI check could not run, so the gate fails (AIOS-1146, Billy's ruling 12/11).
+    Only an outage (API unreachable or erroring, key missing or refused) points at the admin pass."""
+    body = f"**Gate could not run its AI check: {reason}.** The PR waits until the check runs. "
+    if outage:
+        body += ("Re-run the `gate / gate` job. If the Anthropic API stays down or the key is missing, "
+                 "an org owner may merge this PR with the ruleset bypass, for that case only.")
+    else:
+        body += ("This is not an outage, so a re-run will likely fail the same way. "
+                 "Split the PR into smaller changes, or ask the AIOS team.")
     summary(f"::error::{body}")
     comment(body)
     sys.exit(1)
@@ -142,14 +147,16 @@ def main():
             output_config={"effort": "medium", "format": {"type": "json_schema", "schema": SCHEMA}},
         )
     except anthropic.APIError as e:
-        fail_closed(f"API error {type(e).__name__}")
+        status = getattr(e, "status_code", None) or 0
+        outage = isinstance(e, anthropic.APIConnectionError) or status in (401, 403, 429) or status >= 500
+        fail_closed(f"API error {type(e).__name__}", outage=outage)
     if r.stop_reason != "end_turn":
-        fail_closed(f"model stopped with {r.stop_reason}")
+        fail_closed(f"model stopped with {r.stop_reason}", outage=False)
     try:
         result = json.loads(next(b.text for b in r.content if b.type == "text"))
         verdict, findings = result["verdict"], result["findings"]
     except (StopIteration, ValueError, KeyError):
-        fail_closed("unreadable model response")
+        fail_closed("unreadable model response", outage=False)
 
     if verdict == "pass":
         summary("Gate: pass.")
