@@ -96,9 +96,9 @@ def leak_found():
 
 def finding_line(f):
     """One bullet per finding: where, what is wrong, and how to fix it."""
-    line = f"- `{f['path']}:{f['line']}` ({f['category']}): {f['why']}"
-    fix = (f.get("fix") or "").strip()
-    return f"{line}\n  - **Fix:** {fix}" if fix else line
+    why = " ".join(str(f.get("why") or "").split())
+    fix = " ".join(str(f.get("fix") or "").split()) or "none given"
+    return f"- `{f['path']}:{f['line']}` ({f['category']}): {why}\n  - **Fix:** {fix}"
 
 
 def main():
