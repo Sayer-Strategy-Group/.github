@@ -3,8 +3,9 @@
 # 1. gitleaks scans the PR's commits for secrets. A leak fails the gate.
 # 2. A Claude model reads the PR diff against the repo's REVIEW.md and blocks
 #    on a committed secret, client data, a risky write or an Important finding.
-#    It fails open (passes with a warning) when the key, the API or the diff
-#    size stops it, so an outage never idles a PR; gitleaks still runs.
+#    It fails closed when the key or the API stops it (AIOS-1146): the PR
+#    waits for a re-run, or an admin merges it while the API is down. A diff
+#    over the size limit still passes with a warning; gitleaks still runs.
 name: gate
 
 on:
