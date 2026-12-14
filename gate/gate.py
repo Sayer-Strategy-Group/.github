@@ -98,7 +98,8 @@ def fail_closed(reason, outage=True):
                  "an org owner may merge this PR with the ruleset bypass, for that case only.")
     else:
         body += ("This is not an outage, so a re-run will likely fail the same way. "
-                 "Split the PR into smaller changes, or ask the AIOS team.")
+                 "If the PR is very large, split it into smaller changes; otherwise ask the AIOS team, "
+                 "since the gate's setup may need a fix.")
     summary(f"::error::{body}")
     comment(body)
     sys.exit(1)
