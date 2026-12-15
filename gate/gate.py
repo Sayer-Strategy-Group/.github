@@ -2,7 +2,9 @@
 
 Reads the PR diff against the base branch's REVIEW.md and blocks only on a
 committed secret, client data, a risky write or an Important finding. Fails
-open with a warning when the key, the API or the diff size stops it.
+closed when the key or the API stops the AI check (AIOS-1146): the PR waits
+for a re-run, or an admin merges it while the API is down. A diff over the
+size limit still passes with a warning.
 """
 import json
 import os
@@ -87,6 +89,22 @@ def fail_open(reason):
     sys.exit(0)
 
 
+def fail_closed(reason, outage=True):
+    """The AI check could not run, so the gate fails (AIOS-1146, Billy's ruling 12/11).
+    Only an outage (API unreachable or erroring, key missing or refused) points at the admin pass."""
+    body = f"**Gate could not run its AI check: {reason}.** The PR waits until the check runs. "
+    if outage:
+        body += ("Re-run the `gate / gate` job. If the Anthropic API stays down or the key is missing, "
+                 "an org owner may merge this PR with the ruleset bypass, for that case only.")
+    else:
+        body += ("This is not an outage, so a re-run will likely fail the same way. "
+                 "If the PR is very large, split it into smaller changes; otherwise ask the AIOS team, "
+                 "since the gate's setup may need a fix.")
+    summary(f"::error::{body}")
+    comment(body)
+    sys.exit(1)
+
+
 def leak_found():
     body = ("**Gate blocked this PR: the secret scan found a secret** in this PR's commits. "
             "The file and line are in the `gate / gate` run log under \"Secret scan\". "
@@ -105,15 +123,15 @@ def main():
     try:
         import anthropic
     except ImportError:
-        fail_open("the anthropic package did not install")
+        fail_closed("the anthropic package did not install")
     key = os.environ.get("SAYER_GATE_ANTHROPIC_KEY")
     if not key:
-        fail_open("no SAYER_GATE_ANTHROPIC_KEY secret")
+        fail_closed("no SAYER_GATE_ANTHROPIC_KEY secret")
     base, head = os.environ["BASE"], os.environ["HEAD"]
     review = git("show", f"{base}:REVIEW.md") or "(This repo has no REVIEW.md. Apply only the gate rules above.)"
     diff = git("diff", f"{base}...{head}")
     if diff is None:
-        fail_open("git diff failed")
+        fail_closed("git diff failed")
     if not diff.strip():
         summary("Gate: no diff to check.")
         return
@@ -130,14 +148,16 @@ def main():
             output_config={"effort": "medium", "format": {"type": "json_schema", "schema": SCHEMA}},
         )
     except anthropic.APIError as e:
-        fail_open(f"API error {type(e).__name__}")
+        status = getattr(e, "status_code", None) or 0
+        outage = isinstance(e, anthropic.APIConnectionError) or status in (401, 403, 429) or status >= 500
+        fail_closed(f"API error {type(e).__name__}", outage=outage)
     if r.stop_reason != "end_turn":
-        fail_open(f"model stopped with {r.stop_reason}")
+        fail_closed(f"model stopped with {r.stop_reason}", outage=False)
     try:
         result = json.loads(next(b.text for b in r.content if b.type == "text"))
         verdict, findings = result["verdict"], result["findings"]
     except (StopIteration, ValueError, KeyError):
-        fail_open("unreadable model response")
+        fail_closed("unreadable model response", outage=False)
 
     if verdict == "pass":
         summary("Gate: pass.")
