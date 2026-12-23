@@ -15,9 +15,9 @@ GitHub applies these defaults only while this repo is public, so it stays public
 
 The gate runs on every PR push. It scans the PR's commits for secrets (gitleaks), then a Claude model reads the diff against the repo's `REVIEW.md`. The status check is named `gate / gate`, and branch rules require it.
 
-- `.github/workflows/gate.yml`: the reusable workflow. Each repo calls it from its own `.github/workflows/gate.yml` with `uses: Sayer-Strategy-Group/.github/.github/workflows/gate.yml@main`.
-- `gate/gate.py`: the AI step that gate.yml runs. It fails closed when the key or the API stops it.
-- `.github/workflows/gate-self.yml`: runs the gate on this repo's own PRs.
+The gate and its rules live in a private repo, so they are not public: each repo calls it from its own `.github/workflows/gate.yml` with `uses: Sayer-Strategy-Group/sayer-gate/.github/workflows/gate.yml@main`. This repo keeps only:
+
+- `.github/workflows/gate.yml`: this repo's own gate. It runs the secret scan only, because a public repo cannot call the private one.
 - `workflow-templates/sayer-gate.yml` and `sayer-gate.properties.json`: the starter workflow GitHub offers a repo that has no gate yet.
 
-The gate is moving to a private repo so its rules are not public (Linear INT-763). Until that lands, the files above are the live ones, and the move will update this README.
+The public git history of this repo still holds the older gate prompt. Only rules written after the move stay private (Linear INT-763).

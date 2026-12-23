@@ -20,6 +20,6 @@ permissions:
 jobs:
   gate:
     # @main on purpose: one change to the gate reaches every repo.
-    uses: Sayer-Strategy-Group/.github/.github/workflows/gate.yml@main
+    uses: Sayer-Strategy-Group/sayer-gate/.github/workflows/gate.yml@main
     secrets:
       SAYER_GATE_ANTHROPIC_KEY: ${{ secrets.SAYER_GATE_ANTHROPIC_KEY }}
