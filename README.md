@@ -17,7 +17,8 @@ The gate runs on every PR push. It scans the PR's commits for secrets (gitleaks)
 
 The gate and its rules live in a private repo, so they are not public: each repo calls it from its own `.github/workflows/gate.yml` with `uses: Sayer-Strategy-Group/sayer-gate/.github/workflows/gate.yml@main`. This repo keeps only:
 
-- `.github/workflows/gate.yml`: this repo's own gate. It runs the secret scan only, because a public repo cannot call the private one.
+- `.github/workflows/gate.yml`: this repo's own gate. It calls `secret-scan.yml` and nothing else, because a public repo cannot call the private one.
+- `.github/workflows/secret-scan.yml`: the gitleaks secret scan that gate runs.
 - `workflow-templates/sayer-gate.yml` and `sayer-gate.properties.json`: the starter workflow GitHub offers a repo that has no gate yet.
 
 The public git history of this repo still holds the older gate prompt. Only rules written after the move stay private (Linear INT-763).
